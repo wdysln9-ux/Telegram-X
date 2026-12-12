@@ -1,0 +1,94 @@
+name: Build Telegram X ARM64
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-x-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo rm -rf /usr/local/lib/android/sdk/system-images
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: recursive
+          lfs: true
+
+      - name: Ensure Git LFS and submodules are ready
+        run: |
+          git lfs install
+          git lfs pull
+          git submodule update --init --recursive
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(sed -n 's/^version.build_tools=//p' version.properties)"
+          SDK_PACKAGE="$(sed -n 's/^version.sdk_package=//p' version.properties)"
+          CMAKE_VERSION="$(sed -n 's/^version.cmake=//p' version.properties)"
+          NDK_PRIMARY="$(sed -n 's/^version.ndk_primary=//p' version.properties)"
+          NDK_LEGACY="$(sed -n 's/^version.ndk_legacy=//p' version.properties)"
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;${SDK_PACKAGE}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_PRIMARY}" "ndk;${NDK_LEGACY}" "cmake;${CMAKE_VERSION}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
+
+      - name: Install Rust toolchain and Android targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUST_VERSION="$(sed -n 's/^version.rust=//p' version.properties)"
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rust-src --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          echo "RUST_DIR=$(rustup show home)" >> "$GITHUB_ENV"
+
+      - name: Create unsigned experimental build configuration
+        shell: bash
+        run: |
+          cp local.properties.sample local.properties
+          {
+            echo "sdk.dir=$ANDROID_SDK_ROOT"
+            echo "rust.dir=$RUST_DIR"
+            echo "app.id=org.example.tgx"
+            echo "app.name=Telegram X Custom"
+            echo "app.download_url=https://github.com/wdysln9-ux/Telegram-X"
+            echo "app.sources_url=https://github.com/wdysln9-ux/Telegram-X"
+            echo "app.disable_signing=true"
+            echo "tgx.extension=none"
+          } >> local.properties
+
+      - name: Build latest debug APK (ARM64 only)
+        run: ./gradlew :app:assembleLatestDebug -Pabi=arm64 --no-daemon --stacktrace
+
+      - name: Upload ARM64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-X-ARM64-Debug
+          path: app/build/outputs/apk/latest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
