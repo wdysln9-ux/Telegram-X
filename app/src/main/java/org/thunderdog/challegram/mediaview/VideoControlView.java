@@ -50,6 +50,7 @@ public class VideoControlView extends FrameLayoutFix implements FactorAnimator.T
   private final TextView totalView;
   private final SliderView sliderView;
   private final PlayPauseButton playPauseButton;
+  private final TextView speedView;
 
   public VideoControlView (Context context) {
     super(context);
@@ -84,6 +85,20 @@ public class VideoControlView extends FrameLayoutFix implements FactorAnimator.T
     styleText(totalView);
     this.totalView.setLayoutParams(params);
     addView(totalView);
+
+    speedView = new NoScrollTextView(context);
+    speedView.setText("1×");
+    speedView.setTextColor(0xffffffff);
+    speedView.setGravity(Gravity.CENTER);
+    speedView.setTypeface(Fonts.getRobotoRegular());
+    speedView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f);
+    speedView.setPadding(Screen.dp(10f), Screen.dp(5f), Screen.dp(10f), Screen.dp(5f));
+    FrameLayoutFix.LayoutParams speedParams = FrameLayoutFix.newParams(ViewGroup.LayoutParams.WRAP_CONTENT, Screen.dp(36f), Gravity.TOP | Gravity.RIGHT);
+    speedParams.topMargin = Screen.dp(12f);
+    speedParams.rightMargin = Screen.dp(12f);
+    speedView.setLayoutParams(speedParams);
+    speedView.setClickable(true);
+    addView(speedView);
 
     playPauseButton = new PlayPauseButton(context);
     playPauseButton.setTranslationX(-Screen.dp(44f));
@@ -151,6 +166,14 @@ public class VideoControlView extends FrameLayoutFix implements FactorAnimator.T
 
   public void setIsPlaying (boolean isPlaying, boolean animated) {
     playPauseButton.setIsPlaying(isPlaying, animated && showPlayPause.getFloatValue() > 0f);
+  }
+
+  public void setOnSpeedClick (View.OnClickListener onClickListener) {
+    speedView.setOnClickListener(onClickListener);
+  }
+
+  public void setPlaybackSpeed (float speed) {
+    speedView.setText(speed == 4f ? "4×" : "1×");
   }
 
   public void setOnPlayPauseClick (View.OnClickListener onClickListener) {
