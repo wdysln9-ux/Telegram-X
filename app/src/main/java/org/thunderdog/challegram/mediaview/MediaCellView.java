@@ -2172,6 +2172,16 @@ public class MediaCellView extends ViewGroup implements
     bufferingProgressView.setProgressVisible(false, false);
   }
 
+  public void setPlaybackSpeed (float speed) {
+    if (playerView != null) {
+      playerView.setPlaybackSpeed(speed);
+    }
+  }
+
+  public float getPlaybackSpeed () {
+    return playerView != null ? playerView.getPlaybackSpeed() : 1f;
+  }
+
   public @Nullable String getVideoDecoderName () {
     return playerView != null ? playerView.getVideoDecoderName() : null;
   }
