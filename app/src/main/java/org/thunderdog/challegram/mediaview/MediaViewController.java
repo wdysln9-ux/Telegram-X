@@ -5571,6 +5571,14 @@ public class MediaViewController extends ViewController<MediaViewController.Args
         bottomWrap.addView(this.captionWrapView);
 
         videoSliderView = new VideoControlView(context);
+        videoSliderView.setOnSpeedClick(v -> {
+          MediaCellView cell = mediaView != null ? mediaView.findCellForItem(stack.getCurrent()) : null;
+          if (cell != null) {
+            float speed = cell.getPlaybackSpeed() == 4f ? 1f : 4f;
+            cell.setPlaybackSpeed(speed);
+            videoSliderView.setPlaybackSpeed(speed);
+          }
+        });
         videoSliderView.setOnPlayPauseClick(v -> {
           FileProgressComponent c = stack.getCurrent().getFileProgress();
           if (c != null) {
