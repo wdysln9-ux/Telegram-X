@@ -757,9 +757,19 @@ public class U {
     int videoExtensionMode,
     MediaCodecSelector decoderSelector
   ) {
+    return newExoPlayer(context, audioExtensionMode, videoExtensionMode, decoderSelector, false);
+  }
+
+  public static ExoPlayer newExoPlayer (
+    Context context,
+    int audioExtensionMode,
+    int videoExtensionMode,
+    MediaCodecSelector decoderSelector,
+    boolean useWsolaAudio
+  ) {
     // new AdaptiveVideoTrackSelection.Factory(new DefaultBandwidthMeter())
     final RenderersFactory renderersFactory =
-      new PlayerRenderersFactory(context, videoExtensionMode)
+      new PlayerRenderersFactory(context, videoExtensionMode, useWsolaAudio)
       .setExtensionRendererMode(audioExtensionMode)
       .setEnableDecoderFallback(true)
       .setMediaCodecSelector(decoderSelector);
