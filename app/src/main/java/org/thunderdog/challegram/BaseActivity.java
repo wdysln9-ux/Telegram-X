@@ -3880,6 +3880,7 @@ public abstract class BaseActivity extends FragmentActivity implements View.OnTo
   public static final int ORIENTATION_FLAG_CROP = 1 << 6;
   public static final int ORIENTATION_FLAG_PROXIMITY = 1 << 7;
   public static final int ORIENTATION_FLAG_CAMERA = 1 << 8;
+  public static final int ORIENTATION_FLAG_FULLSCREEN_VIDEO = 1 << 9;
 
   private int orientationFlags;
 
