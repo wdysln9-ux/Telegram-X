@@ -1423,6 +1423,16 @@ public class VideoPlayerView implements Player.Listener, CallManager.CurrentCall
     return true;
   }
 
+  public void setPlaybackSpeed (float speed) {
+    if (player != null) {
+      player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed, 1f));
+    }
+  }
+
+  public float getPlaybackSpeed () {
+    return player != null ? player.getPlaybackParameters().speed : 1f;
+  }
+
   public void playPause () {
     // Nothing plays after a failure
     if (!hasFailed()) {
