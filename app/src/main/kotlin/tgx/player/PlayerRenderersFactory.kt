@@ -15,6 +15,9 @@ package tgx.player
 import android.content.Context
 import android.os.Handler
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
@@ -23,8 +26,24 @@ import tgx.flavor.newVideoRenderer
 
 class PlayerRenderersFactory(
   context: Context,
-  private val videoExtensionMode: Int
+  private val videoExtensionMode: Int,
+  private val useWsolaAudio: Boolean = false
 ) : DefaultRenderersFactory(context) {
+  @UnstableApi
+  override fun buildAudioSink(
+    context: Context,
+    enableFloatOutput: Boolean,
+    enableAudioOutputPlaybackParams: Boolean
+  ): AudioSink? {
+    if (!useWsolaAudio) {
+      return super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+    }
+    return DefaultAudioSink.Builder(context)
+      .setEnableFloatOutput(false)
+      .setEnableAudioOutputPlaybackParameters(false)
+      .setAudioProcessorChain(WsolaAudioProcessorChain())
+      .build()
+  }
   override fun buildVideoRenderers(
     context: Context,
     extensionRendererMode: Int,
