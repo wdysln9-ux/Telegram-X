@@ -5,7 +5,6 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessorChain
 import androidx.media3.common.audio.BaseAudioProcessor
-import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -337,38 +336,24 @@ internal class WsolaAudioProcessor : BaseAudioProcessor() {
     }
 }
 
-/** WSOLA handles normal speed steps; Media3 Sonic is a targeted fallback for exact 2x. */
+/** WSOLA processes every playback speed; no Sonic fallback is used. */
 @UnstableApi
 internal class WsolaAudioProcessorChain : AudioProcessorChain {
     private val processor = WsolaAudioProcessor()
-    private val sonicProcessor = SonicAudioProcessor()
-    @Volatile private var useSonicFallback = false
 
-    // Keep both processors configured in the sink. Exactly one changes playback speed:
-    // WSOLA handles the established steps, while Sonic handles the exact 2x step.
     override fun getAudioProcessors(): Array<AudioProcessor> =
-        arrayOf(processor, sonicProcessor)
+        arrayOf(processor)
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
         val speed = playbackParameters.speed.coerceIn(0.5f, 4f)
-        val useSonic = kotlin.math.abs(speed - 2f) < 0.001f
-        useSonicFallback = useSonic
-        if (useSonic) {
-            processor.setPlaybackSpeed(1f)
-            sonicProcessor.setPitch(1f)
-            sonicProcessor.setSpeed(speed)
-        } else {
-            sonicProcessor.setSpeed(1f)
-            processor.setPlaybackSpeed(speed)
-        }
+        processor.setPlaybackSpeed(speed)
         return PlaybackParameters(speed, 1f)
     }
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean = false
 
     override fun getMediaDuration(playoutDuration: Long): Long =
-        if (useSonicFallback) sonicProcessor.getMediaDuration(playoutDuration)
-        else processor.getMediaDuration(playoutDuration)
+        processor.getMediaDuration(playoutDuration)
 
     override fun getSkippedOutputFrameCount(): Long = 0L
 }
