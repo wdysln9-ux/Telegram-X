@@ -840,7 +840,8 @@ public class VideoPlayerView implements Player.Listener, CallManager.CurrentCall
         context,
         U.getExtensionMode(preferAudioExtensions),
         getVideoExtensionMode(),
-        decoderSelector
+        decoderSelector,
+        true
       );
       this.player.addListener(this);
       checkMuted();
