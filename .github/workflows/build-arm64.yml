@@ -43,20 +43,29 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK command-line tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="/usr/local/lib/android/sdk"
+          test -x "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --licenses
 
       - name: Install Android SDK, NDK and CMake
         shell: bash
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(sed -n 's/^version.build_tools=//p' version.properties)"
-          SDK_PACKAGE="$(sed -n 's/^version.sdk_package=//p' version.properties)"
+          SDK_COMPILE="$(sed -n 's/^version.sdk_compile=//p' version.properties)"
           CMAKE_VERSION="$(sed -n 's/^version.cmake=//p' version.properties)"
           NDK_PRIMARY="$(sed -n 's/^version.ndk_primary=//p' version.properties)"
           NDK_LEGACY="$(sed -n 's/^version.ndk_legacy=//p' version.properties)"
           yes | sdkmanager --licenses
-          sdkmanager --install "platforms;${SDK_PACKAGE}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_PRIMARY}" "ndk;${NDK_LEGACY}" "cmake;${CMAKE_VERSION}"
+          sdkmanager --install "platforms;android-${SDK_COMPILE}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_PRIMARY}" "ndk;${NDK_LEGACY}" "cmake;${CMAKE_VERSION}"
           echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
 
       - name: Install Rust toolchain and Android targets
