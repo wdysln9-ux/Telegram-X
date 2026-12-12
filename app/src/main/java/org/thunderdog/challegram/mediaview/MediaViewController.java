@@ -974,6 +974,9 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   }
 
   private void setFullScreen (boolean isFullscreen) {
+    MediaItem currentItem = stack != null ? stack.getCurrent() : null;
+    boolean lockVideoOrientation = isFullscreen && currentItem != null && currentItem.isVideo() && !currentItem.isGifType();
+    context().setOrientationLockFlagEnabled(BaseActivity.ORIENTATION_FLAG_FULLSCREEN_VIDEO, lockVideoOrientation);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
       if (mode != MODE_GALLERY && Config.CUTOUT_ENABLED) {
         if (isFullscreen && (mode == MODE_MESSAGES || mode == MODE_SIMPLE)) {
@@ -5779,6 +5782,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
       secretView.destroy();
     }
     tdlib.context().calls().removeCurrentCallListener(this);
+    context.setOrientationLockFlagEnabled(BaseActivity.ORIENTATION_FLAG_FULLSCREEN_VIDEO, false);
     context.removeFullScreenView(this, true);
     context.removeHideNavigationView(this);
     if (captionView instanceof Destroyable) {
