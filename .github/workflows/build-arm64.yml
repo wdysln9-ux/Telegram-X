@@ -69,12 +69,12 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(sed -n 's/^version.build_tools=//p' version.properties)"
-          SDK_COMPILE="$(sed -n 's/^version.sdk_compile=//p' version.properties)"
+          SDK_PACKAGE="$(sed -n 's/^version.sdk_package=//p' version.properties)"
           CMAKE_VERSION="$(sed -n 's/^version.cmake=//p' version.properties)"
           NDK_PRIMARY="$(sed -n 's/^version.ndk_primary=//p' version.properties)"
           NDK_LEGACY="$(sed -n 's/^version.ndk_legacy=//p' version.properties)"
           yes | sdkmanager --licenses || true
-          sdkmanager --install "platforms;android-${SDK_COMPILE}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_PRIMARY}" "ndk;${NDK_LEGACY}" "cmake;${CMAKE_VERSION}"
+          sdkmanager --install "platforms;${SDK_PACKAGE}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_PRIMARY}" "ndk;${NDK_LEGACY}" "cmake;${CMAKE_VERSION}"
           echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
 
       - name: Install Rust toolchain and Android targets
