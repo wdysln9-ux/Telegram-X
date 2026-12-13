@@ -47,13 +47,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="/usr/local/lib/android/sdk"
-          test -x "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
+          echo "ANDROID_HOME from runner: ${ANDROID_HOME:-<unset>}"
+          echo "ANDROID_SDK_ROOT from runner: ${ANDROID_SDK_ROOT:-<unset>}"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT" /usr/local/lib/android/sdk /opt/android-sdk -type f -path '*/cmdline-tools/*/bin/sdkmanager' -perm -u+x -print -quit 2>/dev/null || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found. Available Android SDK directories:"
+            ls -la /usr/local/lib/android /usr/local/lib/android/sdk/cmdline-tools "$SDK_ROOT" 2>/dev/null || true
+            exit 1
+          fi
+          SDK_ROOT="${SDKMANAGER%%/cmdline-tools/*}"
+          echo "Using sdkmanager: $SDKMANAGER"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          echo "${SDKMANAGER%/sdkmanager}" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
-          yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --licenses
+          yes | "$SDKMANAGER" --licenses || [ "$?" -eq 141 ]
 
       - name: Install Android SDK, NDK and CMake
         shell: bash
