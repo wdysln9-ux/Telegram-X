@@ -88,10 +88,15 @@ jobs:
       - name: Create unsigned experimental build configuration
         shell: bash
         run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          test -d "$SDK_ROOT"
+          test -n "$RUST_DIR"
           cp local.properties.sample local.properties
+          sed -i "s|^sdk.dir=.*|sdk.dir=$SDK_ROOT|" local.properties
+          sed -i "s|^rust.dir=.*|rust.dir=$RUST_DIR|" local.properties
           {
-            echo "sdk.dir=$ANDROID_SDK_ROOT"
-            echo "rust.dir=$RUST_DIR"
             echo "app.id=org.example.tgx"
             echo "app.name=Telegram X Custom"
             echo "app.download_url=https://github.com/wdysln9-ux/Telegram-X"
@@ -99,6 +104,8 @@ jobs:
             echo "app.disable_signing=true"
             echo "tgx.extension=none"
           } >> local.properties
+          echo "Configured sdk.dir=$SDK_ROOT"
+          echo "Configured rust.dir=$RUST_DIR"
 
       - name: Build latest debug APK (ARM64 only)
         run: ./gradlew :app:assembleLatestDebug -Pabi=arm64 --no-daemon --stacktrace
